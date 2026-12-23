@@ -395,11 +395,11 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Users see their work at a glance.
 
 **Tasks**
-- [ ] **8.1** Build `/me/dashboard` and `/teams/{id}/progress`.
-- [ ] **8.2** Build Home with the greeting and four stat cards.
-- [ ] **8.3** Add the due-soon banner, upcoming deadlines and recently updated tasks.
-- [ ] **8.4** Build the Progress tab with the progress ring and per-member progress.
-- [ ] **8.5** Add pull to refresh and refresh on screen focus.
+- [x] **8.1** Build `/me/dashboard` and `/teams/{id}/progress`.
+- [x] **8.2** Build Home with the greeting and four stat cards.
+- [x] **8.3** Add the due-soon banner, upcoming deadlines and recently updated tasks.
+- [x] **8.4** Build the Progress tab with the progress ring and per-member progress.
+- [x] **8.5** Add pull to refresh and refresh on screen focus.
 
 **Done when**
 - [ ] Numbers match a manual count.

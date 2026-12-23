@@ -176,6 +176,40 @@ export interface ActivityItem {
   created_at: string;
 }
 
+export interface DashboardData {
+  user_name: string;
+  counts: {
+    teams: number;
+    pending: number;
+    completed: number;
+    overdue: number;
+  };
+  due_soon_tasks: TaskItem[];
+  upcoming_deadlines: TaskItem[];
+  recent_tasks: TaskItem[];
+}
+
+export interface MemberProgress {
+  user_id: string;
+  name: string;
+  role: TeamRole;
+  total_tasks: number;
+  completed_tasks: number;
+  pending_tasks: number;
+  completion_percent: number;
+}
+
+export interface TeamProgress {
+  team_id: string;
+  total_tasks: number;
+  completed_tasks: number;
+  in_progress_tasks: number;
+  pending_tasks: number;
+  overdue_tasks: number;
+  completion_percent: number;
+  members: MemberProgress[];
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -263,4 +297,8 @@ export const api = {
     }),
   getTeamActivity: (teamId: string) =>
     request<ActivityItem[]>(`/teams/${teamId}/activity`),
+
+  getDashboard: () => request<DashboardData>('/me/dashboard'),
+  getTeamProgress: (teamId: string) =>
+    request<TeamProgress>(`/teams/${teamId}/progress`),
 };

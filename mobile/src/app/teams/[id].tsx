@@ -23,6 +23,7 @@ import {
   Input,
   Loader,
   MemberRow,
+  ProgressRing,
   Screen,
   TaskRow,
 } from '@/components/ui';
@@ -36,6 +37,7 @@ import {
   TaskStatus,
   TeamDetail,
   TeamMember,
+  TeamProgress,
 } from '@/lib/api';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -69,8 +71,9 @@ export default function TeamDetailScreen() {
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
 
-  // Activity tab state
+  // Activity & Progress tab state
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [progress, setProgress] = useState<TeamProgress | null>(null);
 
   // Confirmation dialogs
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
@@ -108,13 +111,15 @@ export default function TeamDetailScreen() {
       setActionError(null);
 
       try {
-        const [data, , activityList] = await Promise.all([
+        const [data, , activityList, progressData] = await Promise.all([
           api.getTeam(id),
           loadTasks(),
           api.getTeamActivity(id),
+          api.getTeamProgress(id),
         ]);
         setTeam(data);
         setActivity(activityList);
+        setProgress(progressData);
         setEditName(data.name);
         setEditDesc(data.description);
       } catch (err) {
@@ -558,10 +563,61 @@ export default function TeamDetailScreen() {
           )}
         </View>
       ) : activeTab === 'progress' ? (
-        <EmptyState
-          title="Progress coming in Phase 8"
-          description="Completion ring and per-member task breakdown will appear here."
-        />
+        <View style={styles.section}>
+          {progress ? (
+            <>
+              <Card style={styles.progressSummaryCard}>
+                <ProgressRing
+                  progress={progress.completion_percent}
+                  label="Done"
+                />
+                <View style={styles.progressMeta}>
+                  <AppText variant="cardTitle">Team Completion</AppText>
+                  <AppText variant="body" color={colors.textMuted}>
+                    {progress.completed_tasks} of {progress.total_tasks} tasks
+                    completed
+                  </AppText>
+                  <View style={styles.progressChips}>
+                    <Chip
+                      label={`${progress.pending_tasks} Pending`}
+                      tone="orange"
+                    />
+                    <Chip
+                      label={`${progress.in_progress_tasks} In Progress`}
+                      tone="primary"
+                    />
+                    {progress.overdue_tasks > 0 ? (
+                      <Chip
+                        label={`${progress.overdue_tasks} Overdue`}
+                        tone="red"
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              </Card>
+
+              <AppText variant="sectionTitle">Member Progress</AppText>
+              {progress.members.map((m) => (
+                <MemberRow
+                  key={m.user_id}
+                  name={m.name}
+                  role={m.role}
+                  subtitle={`${m.completed_tasks} of ${m.total_tasks} completed`}
+                  rightElement={
+                    <AppText variant="bodyMedium" color={colors.primary}>
+                      {m.completion_percent}%
+                    </AppText>
+                  }
+                />
+              ))}
+            </>
+          ) : (
+            <EmptyState
+              title="No progress data"
+              description="Create tasks to start tracking team progress."
+            />
+          )}
+        </View>
       ) : (
         <View style={styles.section}>
           {activity.length === 0 ? (
@@ -715,6 +771,22 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
+  },
+  progressSummaryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  progressMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+  },
+  progressChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
 });
 
