@@ -362,13 +362,13 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Tasks can be created, assigned and tracked.
 
 **Tasks**
-- [ ] **6.1** Build the task endpoints from section 5 with role checks.
-- [ ] **6.2** Build the Create/Edit task screen (assignee, priority, due date).
-- [ ] **6.3** Build the team Tasks tab with status, priority and member filters.
-- [ ] **6.4** Build the My Tasks tab.
-- [ ] **6.5** Add status changes, overdue labels and delete confirmation.
-- [ ] **6.6** Log create, assign, update, status change and delete to `activity_logs`.
-- [ ] **6.7** Write `pytest` tests for leader, assignee, other member and outsider.
+- [x] **6.1** Build the task endpoints from section 5 with role checks.
+- [x] **6.2** Build the Create/Edit task screen (assignee, priority, due date).
+- [x] **6.3** Build the team Tasks tab with status, priority and member filters.
+- [x] **6.4** Build the My Tasks tab.
+- [x] **6.5** Add status changes, overdue labels and delete confirmation.
+- [x] **6.6** Log create, assign, update, status change and delete to `activity_logs`.
+- [x] **6.7** Write `pytest` tests for leader, assignee, other member and outsider.
 
 **Done when**
 - [ ] A leader can create and assign a task.

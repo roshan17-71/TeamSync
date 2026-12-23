@@ -66,6 +66,14 @@ async function request<T>(
   return json as T;
 }
 
+function buildQuery(params: Record<string, string | boolean | undefined>): string {
+  const qs = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join('&');
+  return qs ? `?${qs}` : '';
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -99,6 +107,54 @@ export interface TeamDetail {
   created_at: string;
   my_role: TeamRole;
   members: TeamMember[];
+}
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskStatus = 'pending' | 'in_progress' | 'completed';
+
+export interface TaskItem {
+  id: string;
+  team_id: string;
+  team_name?: string | null;
+  title: string;
+  description: string;
+  assignee_id: string | null;
+  assignee_name: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  due_date: string | null;
+  is_overdue: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  my_role?: TeamRole;
+}
+
+export interface TaskFilters {
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  assignee_id?: string;
+  team_id?: string;
+  overdue?: boolean;
+}
+
+export interface TaskCreateBody {
+  title: string;
+  description: string;
+  assignee_id?: string | null;
+  priority: TaskPriority;
+  due_date?: string | null;
+}
+
+export interface TaskUpdateBody {
+  title?: string;
+  description?: string;
+  assignee_id?: string | null;
+  clear_assignee?: boolean;
+  priority?: TaskPriority;
+  due_date?: string | null;
+  clear_due_date?: boolean;
+  status?: TaskStatus;
 }
 
 export const api = {
@@ -137,6 +193,45 @@ export const api = {
     }),
   leaveTeam: (teamId: string) =>
     request<void>(`/teams/${teamId}/members/me`, {
+      method: 'DELETE',
+    }),
+
+  listMyTasks: (filters: TaskFilters = {}) =>
+    request<TaskItem[]>(
+      `/me/tasks${buildQuery({
+        status: filters.status,
+        priority: filters.priority,
+        team_id: filters.team_id,
+        overdue: filters.overdue,
+      })}`,
+    ),
+  listTeamTasks: (teamId: string, filters: TaskFilters = {}) =>
+    request<TaskItem[]>(
+      `/teams/${teamId}/tasks${buildQuery({
+        status: filters.status,
+        priority: filters.priority,
+        assignee_id: filters.assignee_id,
+        overdue: filters.overdue,
+      })}`,
+    ),
+  createTask: (teamId: string, body: TaskCreateBody) =>
+    request<TaskItem>(`/teams/${teamId}/tasks`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  getTask: (taskId: string) => request<TaskItem>(`/tasks/${taskId}`),
+  updateTask: (taskId: string, body: TaskUpdateBody) =>
+    request<TaskItem>(`/tasks/${taskId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  updateTaskStatus: (taskId: string, status: TaskStatus) =>
+    request<TaskItem>(`/tasks/${taskId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  deleteTask: (taskId: string) =>
+    request<void>(`/tasks/${taskId}`, {
       method: 'DELETE',
     }),
 };

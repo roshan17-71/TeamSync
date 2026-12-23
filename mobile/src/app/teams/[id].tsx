@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Pencil,
+  Plus,
   Shield,
   Trash2,
 } from 'lucide-react-native';
@@ -22,9 +23,18 @@ import {
   Loader,
   MemberRow,
   Screen,
+  TaskRow,
 } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
-import { api, ApiError, TeamDetail, TeamMember } from '@/lib/api';
+import {
+  api,
+  ApiError,
+  TaskItem,
+  TaskPriority,
+  TaskStatus,
+  TeamDetail,
+  TeamMember,
+} from '@/lib/api';
 import { colors, radius, sizes, spacing } from '@/theme';
 
 type DetailTab = 'members' | 'tasks' | 'progress' | 'activity';
@@ -50,10 +60,36 @@ export default function TeamDetailScreen() {
   const [editDesc, setEditDesc] = useState('');
   const [savingTeam, setSavingTeam] = useState(false);
 
+  // Tasks tab state
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasksLoading, setTasksLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | undefined>(undefined);
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
+  const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
+
   // Confirmation dialogs
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+
+  const loadTasks = useCallback(async () => {
+    if (!id) return;
+    setTasksLoading(true);
+    try {
+      const list = await api.listTeamTasks(id, {
+        status: statusFilter,
+        priority: priorityFilter,
+        assignee_id: assigneeFilter,
+      });
+      setTasks(list);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError ? err.message : 'Could not load tasks.',
+      );
+    } finally {
+      setTasksLoading(false);
+    }
+  }, [id, statusFilter, priorityFilter, assigneeFilter]);
 
   const loadTeam = useCallback(
     async (isRefresh = false) => {
@@ -67,7 +103,7 @@ export default function TeamDetailScreen() {
       setActionError(null);
 
       try {
-        const data = await api.getTeam(id);
+        const [data] = await Promise.all([api.getTeam(id), loadTasks()]);
         setTeam(data);
         setEditName(data.name);
         setEditDesc(data.description);
@@ -80,7 +116,7 @@ export default function TeamDetailScreen() {
         setRefreshing(false);
       }
     },
-    [id],
+    [id, loadTasks],
   );
 
   useFocusEffect(
@@ -350,7 +386,8 @@ export default function TeamDetailScreen() {
             return (
               <MemberRow
                 key={member.user_id}
-                name={isSelf ? `${member.name} (You)` : member.name}
+                name={member.name}
+                subtitle={isSelf ? 'You' : undefined}
                 role={member.role}
                 rightElement={
                   isLeader ? (
@@ -406,10 +443,110 @@ export default function TeamDetailScreen() {
           />
         </View>
       ) : activeTab === 'tasks' ? (
-        <EmptyState
-          title="Tasks coming in Phase 6"
-          description="Team leaders will be able to create, assign, and filter tasks here."
-        />
+        <View style={styles.section}>
+          {isLeader ? (
+            <Button
+              label="New Task"
+              onPress={() =>
+                router.push(`/tasks/form?teamId=${team.id}` as Href)
+              }
+              leftIcon={<Plus size={sizes.iconMd} color={colors.white} />}
+            />
+          ) : null}
+
+          <View style={styles.tabsRow}>
+            <Chip
+              label="All"
+              selected={!statusFilter}
+              onPress={() => setStatusFilter(undefined)}
+            />
+            <Chip
+              label="Pending"
+              selected={statusFilter === 'pending'}
+              onPress={() => setStatusFilter('pending')}
+            />
+            <Chip
+              label="In Progress"
+              selected={statusFilter === 'in_progress'}
+              onPress={() => setStatusFilter('in_progress')}
+            />
+            <Chip
+              label="Completed"
+              selected={statusFilter === 'completed'}
+              onPress={() => setStatusFilter('completed')}
+            />
+          </View>
+
+          <View style={styles.tabsRow}>
+            <Chip
+              label="Any priority"
+              selected={!priorityFilter}
+              onPress={() => setPriorityFilter(undefined)}
+            />
+            <Chip
+              label="High"
+              selected={priorityFilter === 'high'}
+              onPress={() => setPriorityFilter('high')}
+            />
+            <Chip
+              label="Medium"
+              selected={priorityFilter === 'medium'}
+              onPress={() => setPriorityFilter('medium')}
+            />
+            <Chip
+              label="Low"
+              selected={priorityFilter === 'low'}
+              onPress={() => setPriorityFilter('low')}
+            />
+          </View>
+
+          <View style={styles.tabsRow}>
+            <Chip
+              label="Everyone"
+              selected={!assigneeFilter}
+              onPress={() => setAssigneeFilter(undefined)}
+            />
+            <Chip
+              label="Unassigned"
+              selected={assigneeFilter === 'unassigned'}
+              onPress={() => setAssigneeFilter('unassigned')}
+            />
+            {team.members.map((m) => (
+              <Chip
+                key={m.user_id}
+                label={m.name}
+                selected={assigneeFilter === m.user_id}
+                onPress={() => setAssigneeFilter(m.user_id)}
+              />
+            ))}
+          </View>
+
+          {tasksLoading && tasks.length === 0 ? (
+            <Loader message="Loading tasks..." />
+          ) : tasks.length === 0 ? (
+            <EmptyState
+              title="No tasks found"
+              description={
+                isLeader
+                  ? 'Create a task or adjust your filters.'
+                  : 'No tasks match your current filters.'
+              }
+            />
+          ) : (
+            tasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                title={task.title}
+                status={task.status}
+                priority={task.priority}
+                assigneeName={task.assignee_name}
+                dueDateLabel={task.due_date}
+                isOverdue={task.is_overdue}
+                onPress={() => router.push(`/tasks/${task.id}` as Href)}
+              />
+            ))
+          )}
+        </View>
       ) : activeTab === 'progress' ? (
         <EmptyState
           title="Progress coming in Phase 8"
