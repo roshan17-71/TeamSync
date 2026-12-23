@@ -2,6 +2,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routers import me
+
 load_dotenv()
 
 app = FastAPI(title="TeamSync API", version="0.1.0")
@@ -19,3 +21,5 @@ app.add_middleware(
 def health_check():
     return {"status": "ok"}
 
+
+app.include_router(me.router)

@@ -1,0 +1,25 @@
+import os
+from functools import lru_cache
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class Settings:
+    """Application settings loaded from environment variables."""
+
+    def __init__(self) -> None:
+        self.supabase_url: str = os.getenv("SUPABASE_URL", "").rstrip("/")
+        self.supabase_secret_key: str = os.getenv("SUPABASE_SECRET_KEY", "")
+
+    def validate(self) -> None:
+        if not self.supabase_url:
+            raise RuntimeError("SUPABASE_URL is not configured in backend/.env")
+        if not self.supabase_secret_key:
+            raise RuntimeError("SUPABASE_SECRET_KEY is not configured in backend/.env")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+

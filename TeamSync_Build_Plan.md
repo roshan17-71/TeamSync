@@ -325,13 +325,13 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Sign up, log in, stay logged in, log out.
 
 **Tasks**
-- [ ] **4.1** Set up `supabase-js` for auth only, with persisted sessions.
-- [ ] **4.2** Build the Login and Sign up screens, sending `name` in the sign-up metadata.
-- [ ] **4.3** Protect the tab screens from signed-out users.
-- [ ] **4.4** Add a FastAPI dependency that verifies the access token (JWKS, expiry, issuer, audience) and returns the user id.
-- [ ] **4.5** Add `GET /me` and `PATCH /me`.
-- [ ] **4.6** Create one API client in the app that attaches the token.
-- [ ] **4.7** Build the Profile screen with name editing and logout.
+- [x] **4.1** Set up `supabase-js` for auth only, with persisted sessions.
+- [x] **4.2** Build the Login and Sign up screens, sending `name` in the sign-up metadata.
+- [x] **4.3** Protect the tab screens from signed-out users.
+- [x] **4.4** Add a FastAPI dependency that verifies the access token (JWKS, expiry, issuer, audience) and returns the user id.
+- [x] **4.5** Add `GET /me` and `PATCH /me`.
+- [x] **4.6** Create one API client in the app that attaches the token.
+- [x] **4.7** Build the Profile screen with name editing and logout.
 - [ ] **4.8** **(You)** Turn off email confirmation in Supabase for development only.
 
 **Done when**
