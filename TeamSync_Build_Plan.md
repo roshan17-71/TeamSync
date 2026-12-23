@@ -312,9 +312,9 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Tables, rules and trigger exist.
 
 **Tasks**
-- [ ] **3.1** Save the SQL from section 4 as `supabase/migrations/001_init.sql`.
+- [x] **3.1** Save the SQL from section 4 as `supabase/migrations/001_init.sql`.
 - [ ] **3.2** **(You)** Run it in the Supabase SQL editor.
-- [ ] **3.3** Write test queries for the constraints and the profile trigger.
+- [x] **3.3** Write test queries for the constraints and the profile trigger.
 
 **Done when**
 - [ ] All six tables exist with RLS enabled.
