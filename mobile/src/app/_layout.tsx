@@ -21,9 +21,8 @@ function RootNavigator() {
 
     const firstSegment = segments[0] as string | undefined;
     const inAuthGroup = firstSegment === '(auth)';
-    const inPreview = firstSegment === 'preview';
 
-    if (!session && !inAuthGroup && !inPreview) {
+    if (!session && !inAuthGroup) {
       router.replace('/(auth)/login' as Href);
     } else if (session && (inAuthGroup || !firstSegment)) {
       router.replace('/(tabs)' as Href);

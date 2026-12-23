@@ -410,12 +410,12 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** The app is safe and ready to show.
 
 **Tasks**
-- [ ] **9.1** Audit every endpoint for missing membership or role checks, and report findings before fixing.
-- [ ] **9.2** Check the app and Git history for secrets.
-- [ ] **9.3** Fix all loading, empty and error states.
-- [ ] **9.4** Remove the `/preview` screen.
-- [ ] **9.5** Add a seed script with demo data.
-- [ ] **9.6** Finish the README.
+- [x] **9.1** Audit every endpoint for missing membership or role checks, and report findings before fixing.
+- [x] **9.2** Check the app and Git history for secrets.
+- [x] **9.3** Fix all loading, empty and error states.
+- [x] **9.4** Remove the `/preview` screen.
+- [x] **9.5** Add a seed script with demo data.
+- [x] **9.6** Finish the README.
 
 **Done when**
 - [ ] All tests pass.
