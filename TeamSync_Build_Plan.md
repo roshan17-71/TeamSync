@@ -298,10 +298,10 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** The look is ready before any feature.
 
 **Tasks**
-- [ ] **2.1** Create `src/theme` with the colors, type, spacing and radius from section 3.
-- [ ] **2.2** Load the Poppins and Inter fonts.
-- [ ] **2.3** Build every component listed in section 3, including pressed, disabled and error states.
-- [ ] **2.4** Add a temporary `/preview` screen showing all components.
+- [x] **2.1** Create `src/theme` with the colors, type, spacing and radius from section 3.
+- [x] **2.2** Load the Poppins and Inter fonts.
+- [x] **2.3** Build every component listed in section 3, including pressed, disabled and error states.
+- [x] **2.4** Add a temporary `/preview` screen showing all components.
 
 **Done when**
 - [ ] The preview screen matches the style of the design image.
