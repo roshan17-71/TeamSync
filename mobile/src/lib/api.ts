@@ -157,6 +157,25 @@ export interface TaskUpdateBody {
   status?: TaskStatus;
 }
 
+export interface CommentItem {
+  id: string;
+  task_id: string;
+  user_id: string;
+  user_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  team_id: string;
+  actor_id: string;
+  task_id: string | null;
+  action: string;
+  summary: string;
+  created_at: string;
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -234,4 +253,14 @@ export const api = {
     request<void>(`/tasks/${taskId}`, {
       method: 'DELETE',
     }),
+
+  listComments: (taskId: string) =>
+    request<CommentItem[]>(`/tasks/${taskId}/comments`),
+  addComment: (taskId: string, body: string) =>
+    request<CommentItem>(`/tasks/${taskId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
+  getTeamActivity: (teamId: string) =>
+    request<ActivityItem[]>(`/teams/${teamId}/activity`),
 };

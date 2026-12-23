@@ -381,10 +381,10 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Teams can discuss tasks and see changes.
 
 **Tasks**
-- [ ] **7.1** Add the comment endpoints.
-- [ ] **7.2** Build the Task detail screen with comments.
-- [ ] **7.3** Keep the keyboard from covering the comment box.
-- [ ] **7.4** Add the activity endpoint and the team Activity tab, newest first.
+- [x] **7.1** Add the comment endpoints.
+- [x] **7.2** Build the Task detail screen with comments.
+- [x] **7.3** Keep the keyboard from covering the comment box.
+- [x] **7.4** Add the activity endpoint and the team Activity tab, newest first.
 
 **Done when**
 - [ ] Both accounts see each other’s comments after refresh.

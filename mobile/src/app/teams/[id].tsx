@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import {
+  Activity,
   ArrowLeft,
   Check,
   Copy,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import {
+  ActivityItem,
   api,
   ApiError,
   TaskItem,
@@ -67,6 +69,9 @@ export default function TeamDetailScreen() {
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
 
+  // Activity tab state
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
+
   // Confirmation dialogs
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
@@ -103,8 +108,13 @@ export default function TeamDetailScreen() {
       setActionError(null);
 
       try {
-        const [data] = await Promise.all([api.getTeam(id), loadTasks()]);
+        const [data, , activityList] = await Promise.all([
+          api.getTeam(id),
+          loadTasks(),
+          api.getTeamActivity(id),
+        ]);
         setTeam(data);
+        setActivity(activityList);
         setEditName(data.name);
         setEditDesc(data.description);
       } catch (err) {
@@ -553,10 +563,37 @@ export default function TeamDetailScreen() {
           description="Completion ring and per-member task breakdown will appear here."
         />
       ) : (
-        <EmptyState
-          title="Activity coming in Phase 7"
-          description="Recent task updates and completions will appear here."
-        />
+        <View style={styles.section}>
+          {activity.length === 0 ? (
+            <EmptyState
+              title="No activity yet"
+              description="Task creations, assignments, completions, and comments will show up here."
+            />
+          ) : (
+            activity.map((item) => (
+              <Card key={item.id} style={styles.activityCard}>
+                <View style={styles.activityRow}>
+                  <View style={styles.activityIconBox}>
+                    <Activity size={sizes.iconSm} color={colors.primary} />
+                  </View>
+                  <View style={styles.activityText}>
+                    <AppText variant="body" color={colors.navy}>
+                      {item.summary}
+                    </AppText>
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {new Date(item.created_at).toLocaleString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </AppText>
+                  </View>
+                </View>
+              </Card>
+            ))
+          )}
+        </View>
       )}
 
       <ConfirmDialog
@@ -656,6 +693,28 @@ const styles = StyleSheet.create({
   },
   leaveBtn: {
     marginTop: spacing.md,
+  },
+  activityCard: {
+    padding: spacing.md,
+  },
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  activityIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  activityText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
 });
 
