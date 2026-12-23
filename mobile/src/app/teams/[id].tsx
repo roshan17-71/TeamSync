@@ -1,0 +1,524 @@
+import React, { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Pencil,
+  Shield,
+  Trash2,
+} from 'lucide-react-native';
+import {
+  AppText,
+  Button,
+  Card,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Input,
+  Loader,
+  MemberRow,
+  Screen,
+} from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { api, ApiError, TeamDetail, TeamMember } from '@/lib/api';
+import { colors, radius, sizes, spacing } from '@/theme';
+
+type DetailTab = 'members' | 'tasks' | 'progress' | 'activity';
+
+export default function TeamDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const [team, setTeam] = useState<TeamDetail | null>(null);
+  const [activeTab, setActiveTab] = useState<DetailTab>('members');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [copied, setCopied] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+
+  // Edit team state (leader only)
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [savingTeam, setSavingTeam] = useState(false);
+
+  // Confirmation dialogs
+  const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  const loadTeam = useCallback(
+    async (isRefresh = false) => {
+      if (!id) return;
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+      setActionError(null);
+
+      try {
+        const data = await api.getTeam(id);
+        setTeam(data);
+        setEditName(data.name);
+        setEditDesc(data.description);
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : 'Could not load team.',
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [id],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadTeam();
+    }, [loadTeam]),
+  );
+
+  const handleCopyCode = async () => {
+    if (!team) return;
+    await Clipboard.setStringAsync(team.invite_code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSaveTeam = async () => {
+    if (!team) return;
+    const trimmed = editName.trim();
+    if (!trimmed) {
+      setActionError('Team name cannot be empty.');
+      return;
+    }
+
+    setActionError(null);
+    setSavingTeam(true);
+    try {
+      await api.updateTeam(team.id, {
+        name: trimmed,
+        description: editDesc.trim(),
+      });
+      setEditing(false);
+      await loadTeam(true);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError ? err.message : 'Failed to update team.',
+      );
+    } finally {
+      setSavingTeam(false);
+    }
+  };
+
+  const handleToggleRole = async (member: TeamMember) => {
+    if (!team) return;
+    const nextRole = member.role === 'leader' ? 'member' : 'leader';
+    setActionError(null);
+    setBusyUserId(member.user_id);
+    try {
+      await api.updateMemberRole(team.id, member.user_id, nextRole);
+      await loadTeam(true);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError ? err.message : 'Could not change role.',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleRemoveMember = async () => {
+    if (!team || !memberToRemove) return;
+    setActionError(null);
+    setBusyUserId(memberToRemove.user_id);
+    try {
+      await api.removeMember(team.id, memberToRemove.user_id);
+      setMemberToRemove(null);
+      await loadTeam(true);
+    } catch (err) {
+      setMemberToRemove(null);
+      setActionError(
+        err instanceof ApiError ? err.message : 'Could not remove member.',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const goBackToTeams = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/teams' as Href);
+    }
+  }, [router]);
+
+  const handleLeaveTeam = async () => {
+    if (!team) return;
+    setActionError(null);
+    setLeaving(true);
+    try {
+      await api.leaveTeam(team.id);
+      setLeaveDialogOpen(false);
+      goBackToTeams();
+    } catch (err) {
+      setLeaveDialogOpen(false);
+      setActionError(
+        err instanceof ApiError ? err.message : 'Could not leave team.',
+      );
+    } finally {
+      setLeaving(false);
+    }
+  };
+
+  if (loading && !team) {
+    return (
+      <Screen>
+        <Loader fullScreen message="Loading team..." />
+      </Screen>
+    );
+  }
+
+  if (error || !team) {
+    return (
+      <Screen contentStyle={styles.centered}>
+        <ErrorState
+          message={error ?? 'Team not found'}
+          onRetry={() => loadTeam()}
+        />
+        <Button label="Go Back" variant="secondary" onPress={goBackToTeams} />
+      </Screen>
+    );
+  }
+
+  const isLeader = team.my_role === 'leader';
+
+  return (
+    <Screen
+      scroll
+      keyboardAvoiding
+      contentStyle={styles.container}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => loadTeam(true)}
+          tintColor={colors.primary}
+        />
+      }
+    >
+      {/* Header */}
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={goBackToTeams}
+          style={styles.iconBtn}
+          accessibilityLabel="Go back"
+        >
+          <ArrowLeft size={sizes.iconLg} color={colors.navy} />
+        </Pressable>
+        <View style={styles.titleWrap}>
+          <AppText variant="sectionTitle" numberOfLines={1}>
+            {team.name}
+          </AppText>
+          {team.description ? (
+            <AppText variant="caption" color={colors.textMuted} numberOfLines={2}>
+              {team.description}
+            </AppText>
+          ) : null}
+        </View>
+        {isLeader ? (
+          <Pressable
+            onPress={() => setEditing((v) => !v)}
+            style={styles.iconBtn}
+            accessibilityLabel="Edit team"
+          >
+            <Pencil size={sizes.iconMd} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {actionError ? (
+        <View style={styles.errorBanner}>
+          <AppText variant="caption" color={colors.red}>
+            {actionError}
+          </AppText>
+        </View>
+      ) : null}
+
+      {/* Inline Edit Team Card (Leader only) */}
+      {editing && isLeader ? (
+        <Card style={styles.card}>
+          <AppText variant="cardTitle">Edit Team</AppText>
+          <Input
+            label="Team Name"
+            value={editName}
+            onChangeText={setEditName}
+            maxLength={60}
+            editable={!savingTeam}
+          />
+          <Input
+            label="Description"
+            value={editDesc}
+            onChangeText={setEditDesc}
+            multiline
+            editable={!savingTeam}
+          />
+          <View style={styles.rowGap}>
+            <Button
+              label="Cancel"
+              variant="secondary"
+              onPress={() => setEditing(false)}
+              disabled={savingTeam}
+              style={styles.flex1}
+            />
+            <Button
+              label="Save"
+              onPress={handleSaveTeam}
+              loading={savingTeam}
+              style={styles.flex1}
+            />
+          </View>
+        </Card>
+      ) : null}
+
+      {/* Invite Code Card */}
+      <Card style={styles.inviteCard}>
+        <View style={styles.inviteInfo}>
+          <AppText variant="caption" color={colors.textMuted}>
+            Invite Code
+          </AppText>
+          <AppText variant="sectionTitle" color={colors.primary}>
+            {team.invite_code}
+          </AppText>
+        </View>
+        <Button
+          label={copied ? 'Copied!' : 'Copy'}
+          variant="secondary"
+          onPress={handleCopyCode}
+          leftIcon={
+            copied ? (
+              <Check size={sizes.iconSm} color={colors.primary} />
+            ) : (
+              <Copy size={sizes.iconSm} color={colors.primary} />
+            )
+          }
+        />
+      </Card>
+
+      {/* Segmented Tabs */}
+      <View style={styles.tabsRow}>
+        <Chip
+          label={`Members (${team.members.length})`}
+          selected={activeTab === 'members'}
+          onPress={() => setActiveTab('members')}
+        />
+        <Chip
+          label="Tasks"
+          selected={activeTab === 'tasks'}
+          onPress={() => setActiveTab('tasks')}
+        />
+        <Chip
+          label="Progress"
+          selected={activeTab === 'progress'}
+          onPress={() => setActiveTab('progress')}
+        />
+        <Chip
+          label="Activity"
+          selected={activeTab === 'activity'}
+          onPress={() => setActiveTab('activity')}
+        />
+      </View>
+
+      {/* Tab Content */}
+      {activeTab === 'members' ? (
+        <View style={styles.section}>
+          {team.members.map((member) => {
+            const isSelf = member.user_id === user?.id;
+            const isBusy = busyUserId === member.user_id;
+
+            return (
+              <MemberRow
+                key={member.user_id}
+                name={isSelf ? `${member.name} (You)` : member.name}
+                role={member.role}
+                rightElement={
+                  isLeader ? (
+                    <View style={styles.memberActions}>
+                      <Pressable
+                        onPress={() => handleToggleRole(member)}
+                        disabled={isBusy}
+                        style={styles.smallIconBtn}
+                        accessibilityLabel={
+                          member.role === 'leader'
+                            ? `Demote ${member.name}`
+                            : `Promote ${member.name} to leader`
+                        }
+                      >
+                        <Shield
+                          size={sizes.iconSm}
+                          color={
+                            member.role === 'leader'
+                              ? colors.primary
+                              : colors.textMuted
+                          }
+                        />
+                      </Pressable>
+                      {!isSelf ? (
+                        <Pressable
+                          onPress={() => setMemberToRemove(member)}
+                          disabled={isBusy}
+                          style={styles.smallIconBtn}
+                          accessibilityLabel={`Remove ${member.name}`}
+                        >
+                          <Trash2 size={sizes.iconSm} color={colors.red} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : undefined
+                }
+              />
+            );
+          })}
+
+          {isLeader ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              Tip: Tap the shield icon to promote a member to leader or demote a
+              leader.
+            </AppText>
+          ) : null}
+
+          <Button
+            label="Leave Team"
+            variant="danger"
+            onPress={() => setLeaveDialogOpen(true)}
+            style={styles.leaveBtn}
+          />
+        </View>
+      ) : activeTab === 'tasks' ? (
+        <EmptyState
+          title="Tasks coming in Phase 6"
+          description="Team leaders will be able to create, assign, and filter tasks here."
+        />
+      ) : activeTab === 'progress' ? (
+        <EmptyState
+          title="Progress coming in Phase 8"
+          description="Completion ring and per-member task breakdown will appear here."
+        />
+      ) : (
+        <EmptyState
+          title="Activity coming in Phase 7"
+          description="Recent task updates and completions will appear here."
+        />
+      )}
+
+      <ConfirmDialog
+        visible={Boolean(memberToRemove)}
+        title="Remove member?"
+        message={`Remove ${memberToRemove?.name ?? 'this member'} from ${team.name}? Any tasks assigned to them will become unassigned.`}
+        confirmLabel="Remove"
+        destructive
+        loading={Boolean(busyUserId)}
+        onConfirm={handleRemoveMember}
+        onCancel={() => setMemberToRemove(null)}
+      />
+
+      <ConfirmDialog
+        visible={leaveDialogOpen}
+        title="Leave team?"
+        message={`Are you sure you want to leave ${team.name}?`}
+        confirmLabel="Leave"
+        destructive
+        loading={leaving}
+        onConfirm={handleLeaveTeam}
+        onCancel={() => setLeaveDialogOpen(false)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingTop: spacing.md,
+    gap: spacing.lg,
+  },
+  centered: {
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  iconBtn: {
+    width: sizes.minTapTarget,
+    height: sizes.minTapTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  errorBanner: {
+    backgroundColor: colors.redSoft,
+    borderRadius: radius.control,
+    padding: spacing.md,
+  },
+  card: {
+    gap: spacing.md,
+  },
+  rowGap: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  flex1: {
+    flex: 1,
+  },
+  inviteCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  inviteInfo: {
+    gap: 2,
+  },
+  tabsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  section: {
+    gap: spacing.md,
+  },
+  memberActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  smallIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  leaveBtn: {
+    marginTop: spacing.md,
+  },
+});
+

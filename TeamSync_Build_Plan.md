@@ -344,12 +344,12 @@ Use the `sb_publishable_` and `sb_secret_` keys. If college Wi-Fi blocks the pho
 **Goal:** Users can create, join and manage teams.
 
 **Tasks**
-- [ ] **5.1** Build the team and member endpoints from section 5, following the rules in section 2.
-- [ ] **5.2** Generate random 8-character invite codes on the server.
-- [ ] **5.3** Make team creation all-or-nothing, so no team is left without a leader.
-- [ ] **5.4** Build the Teams list, Create team and Join team screens.
-- [ ] **5.5** Build Team detail with the Members tab, role controls and invite code copy.
-- [ ] **5.6** Write `pytest` permission tests.
+- [x] **5.1** Build the team and member endpoints from section 5, following the rules in section 2.
+- [x] **5.2** Generate random 8-character invite codes on the server.
+- [x] **5.3** Make team creation all-or-nothing, so no team is left without a leader.
+- [x] **5.4** Build the Teams list, Create team and Join team screens.
+- [x] **5.5** Build Team detail with the Members tab, role controls and invite code copy.
+- [x] **5.6** Write `pytest` permission tests.
 
 **Done when**
 - [ ] A second account can join with the code.

@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import me
+from app.routers import me, teams
 
 load_dotenv()
 
@@ -23,3 +23,4 @@ def health_check():
 
 
 app.include_router(me.router)
+app.include_router(teams.router)

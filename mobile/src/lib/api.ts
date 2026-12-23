@@ -72,6 +72,35 @@ export interface Profile {
   created_at: string;
 }
 
+export type TeamRole = 'leader' | 'member';
+
+export interface TeamSummary {
+  id: string;
+  name: string;
+  description: string;
+  invite_code: string;
+  created_at: string;
+  role: TeamRole;
+  member_count: number;
+}
+
+export interface TeamMember {
+  user_id: string;
+  name: string;
+  role: TeamRole;
+  joined_at: string;
+}
+
+export interface TeamDetail {
+  id: string;
+  name: string;
+  description: string;
+  invite_code: string;
+  created_at: string;
+  my_role: TeamRole;
+  members: TeamMember[];
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -79,5 +108,35 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ name }),
     }),
-};
 
+  listTeams: () => request<TeamSummary[]>('/teams'),
+  createTeam: (name: string, description: string) =>
+    request<TeamSummary>('/teams', {
+      method: 'POST',
+      body: JSON.stringify({ name, description }),
+    }),
+  joinTeam: (invite_code: string) =>
+    request<TeamSummary>('/teams/join', {
+      method: 'POST',
+      body: JSON.stringify({ invite_code }),
+    }),
+  getTeam: (teamId: string) => request<TeamDetail>(`/teams/${teamId}`),
+  updateTeam: (teamId: string, body: { name?: string; description?: string }) =>
+    request<Omit<TeamSummary, 'role' | 'member_count'>>(`/teams/${teamId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  updateMemberRole: (teamId: string, userId: string, role: TeamRole) =>
+    request(`/teams/${teamId}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+  removeMember: (teamId: string, userId: string) =>
+    request<void>(`/teams/${teamId}/members/${userId}`, {
+      method: 'DELETE',
+    }),
+  leaveTeam: (teamId: string) =>
+    request<void>(`/teams/${teamId}/members/me`, {
+      method: 'DELETE',
+    }),
+};
