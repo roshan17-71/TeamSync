@@ -27,6 +27,7 @@ import {
   Screen,
   TaskRow,
 } from '@/components/ui';
+import { TeamChatTab } from '@/components/TeamChatTab';
 import { useAuth } from '@/context/AuthContext';
 import {
   ActivityItem,
@@ -41,7 +42,7 @@ import {
 } from '@/lib/api';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-type DetailTab = 'members' | 'tasks' | 'progress' | 'activity';
+type DetailTab = 'members' | 'tasks' | 'chat' | 'progress' | 'activity';
 
 export default function TeamDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -71,9 +72,10 @@ export default function TeamDetailScreen() {
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
 
-  // Activity & Progress tab state
+  // Activity, Progress & Chat unread state
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [progress, setProgress] = useState<TeamProgress | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Confirmation dialogs
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
@@ -111,15 +113,18 @@ export default function TeamDetailScreen() {
       setActionError(null);
 
       try {
-        const [data, , activityList, progressData] = await Promise.all([
-          api.getTeam(id),
-          loadTasks(),
-          api.getTeamActivity(id),
-          api.getTeamProgress(id),
-        ]);
+        const [data, , activityList, progressData, unreadData] =
+          await Promise.all([
+            api.getTeam(id),
+            loadTasks(),
+            api.getTeamActivity(id),
+            api.getTeamProgress(id),
+            api.getUnreadCount(id),
+          ]);
         setTeam(data);
         setActivity(activityList);
         setProgress(progressData);
+        setUnreadCount(unreadData.unread_count);
         setEditName(data.name);
         setEditDesc(data.description);
       } catch (err) {
@@ -255,18 +260,21 @@ export default function TeamDetailScreen() {
   }
 
   const isLeader = team.my_role === 'leader';
+  const isChatTab = activeTab === 'chat';
 
   return (
     <Screen
-      scroll
+      scroll={!isChatTab}
       keyboardAvoiding
-      contentStyle={styles.container}
+      contentStyle={isChatTab ? styles.chatScreenContainer : styles.container}
       refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => loadTeam(true)}
-          tintColor={colors.primary}
-        />
+        !isChatTab ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadTeam(true)}
+            tintColor={colors.primary}
+          />
+        ) : undefined
       }
     >
       {/* Header */}
@@ -344,28 +352,30 @@ export default function TeamDetailScreen() {
       ) : null}
 
       {/* Invite Code Card */}
-      <Card style={styles.inviteCard}>
-        <View style={styles.inviteInfo}>
-          <AppText variant="caption" color={colors.textMuted}>
-            Invite Code
-          </AppText>
-          <AppText variant="sectionTitle" color={colors.primary}>
-            {team.invite_code}
-          </AppText>
-        </View>
-        <Button
-          label={copied ? 'Copied!' : 'Copy'}
-          variant="secondary"
-          onPress={handleCopyCode}
-          leftIcon={
-            copied ? (
-              <Check size={sizes.iconSm} color={colors.primary} />
-            ) : (
-              <Copy size={sizes.iconSm} color={colors.primary} />
-            )
-          }
-        />
-      </Card>
+      {!isChatTab ? (
+        <Card style={styles.inviteCard}>
+          <View style={styles.inviteInfo}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Invite Code
+            </AppText>
+            <AppText variant="sectionTitle" color={colors.primary}>
+              {team.invite_code}
+            </AppText>
+          </View>
+          <Button
+            label={copied ? 'Copied!' : 'Copy'}
+            variant="secondary"
+            onPress={handleCopyCode}
+            leftIcon={
+              copied ? (
+                <Check size={sizes.iconSm} color={colors.primary} />
+              ) : (
+                <Copy size={sizes.iconSm} color={colors.primary} />
+              )
+            }
+          />
+        </Card>
+      ) : null}
 
       {/* Segmented Tabs */}
       <View style={styles.tabsRow}>
@@ -378,6 +388,11 @@ export default function TeamDetailScreen() {
           label="Tasks"
           selected={activeTab === 'tasks'}
           onPress={() => setActiveTab('tasks')}
+        />
+        <Chip
+          label={unreadCount > 0 ? `Chat (${unreadCount})` : 'Chat'}
+          selected={activeTab === 'chat'}
+          onPress={() => setActiveTab('chat')}
         />
         <Chip
           label="Progress"
@@ -562,6 +577,12 @@ export default function TeamDetailScreen() {
             ))
           )}
         </View>
+      ) : activeTab === 'chat' ? (
+        <TeamChatTab
+          teamId={team.id}
+          members={team.members}
+          onMessagesRead={() => setUnreadCount(0)}
+        />
       ) : activeTab === 'progress' ? (
         <View style={styles.section}>
           {progress ? (
@@ -681,6 +702,12 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: spacing.md,
     gap: spacing.lg,
+  },
+  chatScreenContainer: {
+    flex: 1,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    gap: spacing.md,
   },
   centered: {
     justifyContent: 'center',

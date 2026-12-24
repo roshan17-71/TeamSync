@@ -95,3 +95,24 @@ def db_delete(table: str, params: dict[str, str]) -> list[dict[str, Any]]:
             detail=f"Database delete failed ({resp.status_code})",
         )
     return resp.json()
+
+
+def db_upsert(
+    table: str,
+    json_body: dict[str, Any],
+    on_conflict: str,
+) -> list[dict[str, Any]]:
+    """Run an UPSERT against Supabase PostgREST and return resulting rows."""
+    with httpx.Client(timeout=10.0) as client:
+        resp = client.post(
+            rest_url(table),
+            headers=_headers(prefer="resolution=merge-duplicates,return=representation"),
+            params={"on_conflict": on_conflict},
+            json=json_body,
+        )
+    if resp.status_code >= 400:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Database upsert failed ({resp.status_code})",
+        )
+    return resp.json()

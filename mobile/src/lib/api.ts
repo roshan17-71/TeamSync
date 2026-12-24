@@ -210,6 +210,26 @@ export interface TeamProgress {
   members: MemberProgress[];
 }
 
+export interface ChatMessage {
+  id: string;
+  team_id: string;
+  user_id: string;
+  user_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface MessagesPage {
+  messages: ChatMessage[];
+  has_more: boolean;
+  next_before: string | null;
+}
+
+export interface UnreadInfo {
+  unread_count: number;
+  last_read_at: string | null;
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -301,4 +321,20 @@ export const api = {
   getDashboard: () => request<DashboardData>('/me/dashboard'),
   getTeamProgress: (teamId: string) =>
     request<TeamProgress>(`/teams/${teamId}/progress`),
+
+  listMessages: (teamId: string, before?: string) =>
+    request<MessagesPage>(
+      `/teams/${teamId}/messages${buildQuery({ before })}`,
+    ),
+  sendMessage: (teamId: string, body: string) =>
+    request<ChatMessage>(`/teams/${teamId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
+  markMessagesRead: (teamId: string) =>
+    request<{ last_read_at: string }>(`/teams/${teamId}/messages/read`, {
+      method: 'POST',
+    }),
+  getUnreadCount: (teamId: string) =>
+    request<UnreadInfo>(`/teams/${teamId}/unread`),
 };

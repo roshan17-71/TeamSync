@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import comments, dashboard, me, tasks, teams
+from app.routers import chat, comments, dashboard, me, tasks, teams
 
 load_dotenv()
 
@@ -27,3 +27,4 @@ app.include_router(teams.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
 app.include_router(dashboard.router)
+app.include_router(chat.router)
