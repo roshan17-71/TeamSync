@@ -27,6 +27,7 @@ import {
   Screen,
   TaskRow,
 } from '@/components/ui';
+import { TeamAiTab } from '@/components/TeamAiTab';
 import { TeamChatTab } from '@/components/TeamChatTab';
 import { TeamCodeTab } from '@/components/TeamCodeTab';
 import { useAuth } from '@/context/AuthContext';
@@ -43,7 +44,7 @@ import {
 } from '@/lib/api';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-type DetailTab = 'members' | 'tasks' | 'chat' | 'code' | 'progress' | 'activity';
+type DetailTab = 'members' | 'tasks' | 'chat' | 'code' | 'ai' | 'progress' | 'activity';
 
 export default function TeamDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -401,6 +402,11 @@ export default function TeamDetailScreen() {
           onPress={() => setActiveTab('code')}
         />
         <Chip
+          label="AI"
+          selected={activeTab === 'ai'}
+          onPress={() => setActiveTab('ai')}
+        />
+        <Chip
           label="Progress"
           selected={activeTab === 'progress'}
           onPress={() => setActiveTab('progress')}
@@ -598,6 +604,8 @@ export default function TeamDetailScreen() {
             setTeam((prev) => (prev ? { ...prev, github_repo: repo } : prev))
           }
         />
+      ) : activeTab === 'ai' ? (
+        <TeamAiTab teamId={team.id} />
       ) : activeTab === 'progress' ? (
         <View style={styles.section}>
           {progress ? (

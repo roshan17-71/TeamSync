@@ -280,6 +280,14 @@ export interface GitHubIssueOrPR {
   html_url: string;
 }
 
+export interface AiSummaryResponse {
+  summary: string;
+  empty: boolean;
+  cached: boolean;
+  message_count?: number;
+  remaining_today: number;
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -409,4 +417,14 @@ export const api = {
     request<{ items: GitHubIssueOrPR[] }>(`/teams/${teamId}/github/pulls`),
   getGitHubIssues: (teamId: string) =>
     request<{ items: GitHubIssueOrPR[] }>(`/teams/${teamId}/github/issues`),
+
+  aiCatchUp: (teamId: string) =>
+    request<AiSummaryResponse>(`/teams/${teamId}/ai/catch-up`, {
+      method: 'POST',
+    }),
+  aiChatSummary: (teamId: string, mode: 'unread' | 'last_24h') =>
+    request<AiSummaryResponse>(`/teams/${teamId}/ai/chat-summary`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
 };

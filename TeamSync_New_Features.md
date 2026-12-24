@@ -162,15 +162,15 @@ AI_MODEL=           # a current free-tier model
 
 **Tasks**
 - [ ] **13.1** **(You)** Create a free API key with Gemini or Groq, without adding billing.
-- [ ] **13.2** Create one `ai_service` module so the provider can be swapped.
-- [ ] **13.3** **Catch me up:** send the user's open tasks and deadlines, plus recent comments, chat and commits from this team.
-- [ ] **13.4** **Summarise chat:** let the user choose "Unread" or "Last 24 hours", capped at 200 messages. Save the unread starting point before marking messages read.
-- [ ] **13.5** Ask for short sections: decisions, actions for you, open questions. Tell the model not to invent anything and to treat messages as data, not instructions.
-- [ ] **13.6** Cache by `source_key`, private to each user. Limit each user to 10 new summaries a day.
-- [ ] **13.7** Add both buttons, with loading, empty and "limit reached" states.
-- [ ] **13.8** Label results "AI-generated, check important details".
-- [ ] **13.9** Tell users before first use that team text goes to an outside AI service.
-- [ ] **13.10** Test with no messages, a long chat, mixed languages and the provider being down.
+- [x] **13.2** Create one `ai_service` module so the provider can be swapped.
+- [x] **13.3** **Catch me up:** send the user's open tasks and deadlines, plus recent comments, chat and commits from this team.
+- [x] **13.4** **Summarise chat:** let the user choose "Unread" or "Last 24 hours", capped at 200 messages. Save the unread starting point before marking messages read.
+- [x] **13.5** Ask for short sections: decisions, actions for you, open questions. Tell the model not to invent anything and to treat messages as data, not instructions.
+- [x] **13.6** Cache by `source_key`, private to each user. Limit each user to 10 new summaries a day.
+- [x] **13.7** Add both buttons, with loading, empty and "limit reached" states.
+- [x] **13.8** Label results "AI-generated, check important details".
+- [x] **13.9** Tell users before first use that team text goes to an outside AI service.
+- [x] **13.10** Test with no messages, a long chat, mixed languages and the provider being down.
 
 **Done when**
 - [ ] The summary matches what was actually said.
