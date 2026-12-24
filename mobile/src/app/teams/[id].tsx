@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import {
@@ -10,7 +10,9 @@ import {
   Pencil,
   Plus,
   Shield,
+  SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-react-native';
 import {
   AppText,
@@ -73,6 +75,7 @@ export default function TeamDetailScreen() {
   const [statusFilter, setStatusFilter] = useState<TaskStatus | undefined>(undefined);
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
 
   // Activity, Progress & Chat unread state
   const [activity, setActivity] = useState<ActivityItem[]>([]);
@@ -262,15 +265,15 @@ export default function TeamDetailScreen() {
   }
 
   const isLeader = team.my_role === 'leader';
-  const isChatTab = activeTab === 'chat';
+  const isFixedTab = activeTab === 'chat' || activeTab === 'tasks';
 
   return (
     <Screen
-      scroll={!isChatTab}
+      scroll={!isFixedTab}
       keyboardAvoiding
-      contentStyle={isChatTab ? styles.chatScreenContainer : styles.container}
+      contentStyle={isFixedTab ? styles.chatScreenContainer : styles.container}
       refreshControl={
-        !isChatTab ? (
+        !isFixedTab ? (
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadTeam(true)}
@@ -353,8 +356,8 @@ export default function TeamDetailScreen() {
         </Card>
       ) : null}
 
-      {/* Invite Code Card */}
-      {!isChatTab ? (
+      {/* Invite Code Card (Members tab only) */}
+      {activeTab === 'members' ? (
         <Card style={styles.inviteCard}>
           <View style={styles.inviteInfo}>
             <AppText variant="caption" color={colors.textMuted}>
@@ -485,83 +488,79 @@ export default function TeamDetailScreen() {
           />
         </View>
       ) : activeTab === 'tasks' ? (
-        <View style={styles.section}>
-          {isLeader ? (
-            <Button
-              label="New Task"
-              onPress={() =>
-                router.push(`/tasks/form?teamId=${team.id}` as Href)
-              }
-              leftIcon={<Plus size={sizes.iconMd} color={colors.white} />}
-            />
-          ) : null}
-
-          <View style={styles.tabsRow}>
-            <Chip
-              label="All"
-              selected={!statusFilter}
-              onPress={() => setStatusFilter(undefined)}
-            />
-            <Chip
-              label="Pending"
-              selected={statusFilter === 'pending'}
-              onPress={() => setStatusFilter('pending')}
-            />
-            <Chip
-              label="In Progress"
-              selected={statusFilter === 'in_progress'}
-              onPress={() => setStatusFilter('in_progress')}
-            />
-            <Chip
-              label="Completed"
-              selected={statusFilter === 'completed'}
-              onPress={() => setStatusFilter('completed')}
-            />
-          </View>
-
-          <View style={styles.tabsRow}>
-            <Chip
-              label="Any priority"
-              selected={!priorityFilter}
-              onPress={() => setPriorityFilter(undefined)}
-            />
-            <Chip
-              label="High"
-              selected={priorityFilter === 'high'}
-              onPress={() => setPriorityFilter('high')}
-            />
-            <Chip
-              label="Medium"
-              selected={priorityFilter === 'medium'}
-              onPress={() => setPriorityFilter('medium')}
-            />
-            <Chip
-              label="Low"
-              selected={priorityFilter === 'low'}
-              onPress={() => setPriorityFilter('low')}
-            />
-          </View>
-
-          <View style={styles.tabsRow}>
-            <Chip
-              label="Everyone"
-              selected={!assigneeFilter}
-              onPress={() => setAssigneeFilter(undefined)}
-            />
-            <Chip
-              label="Unassigned"
-              selected={assigneeFilter === 'unassigned'}
-              onPress={() => setAssigneeFilter('unassigned')}
-            />
-            {team.members.map((m) => (
-              <Chip
-                key={m.user_id}
-                label={m.name}
-                selected={assigneeFilter === m.user_id}
-                onPress={() => setAssigneeFilter(m.user_id)}
+        <View style={styles.tasksContainer}>
+          <ScrollView
+            style={styles.flex1}
+            contentContainerStyle={styles.section}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadTeam(true)}
+                tintColor={colors.primary}
               />
-            ))}
-          </View>
+            }
+          >
+            <View style={styles.filterBar}>
+              <AppText variant="captionMedium" color={colors.textMuted}>
+                {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+                {statusFilter || priorityFilter || assigneeFilter
+                  ? ' (filtered)'
+                  : ''}
+              </AppText>
+              <View style={styles.filterBarActions}>
+                {statusFilter || priorityFilter || assigneeFilter ? (
+                  <Chip
+                    label="Clear"
+                    tone="red"
+                    onPress={() => {
+                      setStatusFilter(undefined);
+                      setPriorityFilter(undefined);
+                      setAssigneeFilter(undefined);
+                    }}
+                  />
+                ) : null}
+                <Pressable
+                  onPress={() => setFilterModalOpen(true)}
+                  style={({ pressed }) => [
+                    styles.filterBtn,
+                    (statusFilter || priorityFilter || assigneeFilter) &&
+                      styles.filterBtnActive,
+                    pressed && styles.filterBtnPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Filter tasks"
+                >
+                  <SlidersHorizontal
+                    size={sizes.iconSm}
+                    color={
+                      statusFilter || priorityFilter || assigneeFilter
+                        ? colors.white
+                        : colors.primary
+                    }
+                  />
+                  <AppText
+                    variant="captionMedium"
+                    color={
+                      statusFilter || priorityFilter || assigneeFilter
+                        ? colors.white
+                        : colors.primary
+                    }
+                  >
+                    Filter
+                    {[statusFilter, priorityFilter, assigneeFilter].filter(
+                      Boolean,
+                    ).length > 0
+                      ? ` (${
+                          [statusFilter, priorityFilter, assigneeFilter].filter(
+                            Boolean,
+                          ).length
+                        })`
+                      : ''}
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
 
           {tasksLoading && tasks.length === 0 ? (
             <Loader message="Loading tasks..." />
@@ -588,6 +587,17 @@ export default function TeamDetailScreen() {
               />
             ))
           )}
+          </ScrollView>
+
+          <View style={styles.tasksFooter}>
+            <Button
+              label="New Task"
+              onPress={() =>
+                router.push(`/tasks/form?teamId=${team.id}` as Href)
+              }
+              leftIcon={<Plus size={sizes.iconMd} color={colors.white} />}
+            />
+          </View>
         </View>
       ) : activeTab === 'chat' ? (
         <TeamChatTab
@@ -717,6 +727,135 @@ export default function TeamDetailScreen() {
         onConfirm={handleLeaveTeam}
         onCancel={() => setLeaveDialogOpen(false)}
       />
+
+      {/* Systematic Task Filter Modal */}
+      <Modal
+        visible={filterModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterModalOpen(false)}
+      >
+        <Pressable
+          style={styles.filterModalBackdrop}
+          onPress={() => setFilterModalOpen(false)}
+        >
+          <Pressable
+            style={styles.filterModalCard}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.filterModalHeader}>
+              <AppText variant="sectionTitle">Filter Tasks</AppText>
+              <Pressable
+                onPress={() => setFilterModalOpen(false)}
+                style={styles.smallIconBtn}
+                accessibilityLabel="Close filters"
+              >
+                <X size={sizes.iconMd} color={colors.navy} />
+              </Pressable>
+            </View>
+
+            <View style={styles.filterSection}>
+              <AppText variant="captionMedium" color={colors.textMuted}>
+                Status
+              </AppText>
+              <View style={styles.tabsRow}>
+                <Chip
+                  label="All"
+                  selected={!statusFilter}
+                  onPress={() => setStatusFilter(undefined)}
+                />
+                <Chip
+                  label="Pending"
+                  selected={statusFilter === 'pending'}
+                  onPress={() => setStatusFilter('pending')}
+                />
+                <Chip
+                  label="In Progress"
+                  selected={statusFilter === 'in_progress'}
+                  onPress={() => setStatusFilter('in_progress')}
+                />
+                <Chip
+                  label="Completed"
+                  selected={statusFilter === 'completed'}
+                  onPress={() => setStatusFilter('completed')}
+                />
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <AppText variant="captionMedium" color={colors.textMuted}>
+                Priority
+              </AppText>
+              <View style={styles.tabsRow}>
+                <Chip
+                  label="Any"
+                  selected={!priorityFilter}
+                  onPress={() => setPriorityFilter(undefined)}
+                />
+                <Chip
+                  label="High"
+                  selected={priorityFilter === 'high'}
+                  onPress={() => setPriorityFilter('high')}
+                />
+                <Chip
+                  label="Medium"
+                  selected={priorityFilter === 'medium'}
+                  onPress={() => setPriorityFilter('medium')}
+                />
+                <Chip
+                  label="Low"
+                  selected={priorityFilter === 'low'}
+                  onPress={() => setPriorityFilter('low')}
+                />
+              </View>
+            </View>
+
+            <View style={styles.filterSection}>
+              <AppText variant="captionMedium" color={colors.textMuted}>
+                Assignee
+              </AppText>
+              <View style={styles.tabsRow}>
+                <Chip
+                  label="Everyone"
+                  selected={!assigneeFilter}
+                  onPress={() => setAssigneeFilter(undefined)}
+                />
+                <Chip
+                  label="Unassigned"
+                  selected={assigneeFilter === 'unassigned'}
+                  onPress={() => setAssigneeFilter('unassigned')}
+                />
+                {team.members.map((m) => (
+                  <Chip
+                    key={m.user_id}
+                    label={m.name}
+                    selected={assigneeFilter === m.user_id}
+                    onPress={() => setAssigneeFilter(m.user_id)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.rowGap}>
+              <Button
+                label="Reset"
+                variant="secondary"
+                onPress={() => {
+                  setStatusFilter(undefined);
+                  setPriorityFilter(undefined);
+                  setAssigneeFilter(undefined);
+                }}
+                style={styles.flex1}
+              />
+              <Button
+                label="Done"
+                onPress={() => setFilterModalOpen(false)}
+                style={styles.flex1}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -731,6 +870,16 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
     gap: spacing.md,
+  },
+  tasksContainer: {
+    flex: 1,
+    minHeight: 0,
+    gap: spacing.sm,
+  },
+  tasksFooter: {
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   centered: {
     justifyContent: 'center',
@@ -837,6 +986,59 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.xs,
+  },
+  filterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  filterBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: sizes.minTapTarget,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  filterBtnPressed: {
+    opacity: 0.85,
+  },
+  filterModalBackdrop: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  filterModalCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  filterModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  filterSection: {
+    gap: spacing.sm,
   },
 });
 

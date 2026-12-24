@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Layers } from 'lucide-react-native';
 import { AppText, Button, Card, Input, Screen } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, sizes, spacing } from '@/theme';
@@ -64,9 +65,14 @@ export default function SignUpScreen() {
 
   return (
     <Screen scroll keyboardAvoiding contentStyle={styles.container}>
-      <View style={styles.header}>
-        <AppText variant="screenTitle">Create account</AppText>
-        <AppText variant="body" color={colors.textMuted}>
+      <View style={styles.brandBlock}>
+        <View style={styles.logoMark}>
+          <Layers size={28} color={colors.white} />
+        </View>
+        <AppText variant="screenTitle" color={colors.navy}>
+          Create account
+        </AppText>
+        <AppText variant="body" color={colors.textMuted} style={styles.subtitle}>
           Join your student team workspace in seconds.
         </AppText>
       </View>
@@ -130,7 +136,9 @@ export default function SignUpScreen() {
           Already have an account?
         </AppText>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace('./login')
+          }
           hitSlop={8}
           style={styles.linkTap}
         >
@@ -150,8 +158,22 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     gap: spacing.xl,
   },
-  header: {
-    gap: spacing.xs,
+  brandBlock: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  logoMark: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.card,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  subtitle: {
+    textAlign: 'center',
+    maxWidth: 280,
   },
   formCard: {
     gap: spacing.md,

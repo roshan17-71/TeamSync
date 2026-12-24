@@ -28,7 +28,7 @@ export function ProgressRing({
 
   return (
     <View style={[styles.container, { width: size, height: size }, style]}>
-      <Svg width={size} height={size}>
+      <Svg width={size} height={size} style={styles.svg}>
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -46,8 +46,6 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={strokeDashoffset}
-          rotation="-90"
-          origin={`${size / 2}, ${size / 2}`}
           fill="none"
         />
       </Svg>
@@ -69,6 +67,9 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  svg: {
+    transform: [{ rotate: '-90deg' }],
   },
   center: {
     position: 'absolute',

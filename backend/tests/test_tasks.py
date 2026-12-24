@@ -160,7 +160,10 @@ def test_task_permissions_filters_overdue_and_activity(monkeypatch):
         assert r2.json()["is_overdue"] is False
 
         # 3. Non-leader member cannot create, edit, or delete tasks -> 403
+        # 3. Non-leader member CAN create a task, but cannot edit or delete tasks -> 403
         _as_user("member-2")
+        m_create = client.post("/teams/team-1/tasks", json={"title": "Member task"})
+        assert m_create.status_code == 201
         assert (
             client.post("/teams/team-1/tasks", json={"title": "Sneaky"}).status_code
             == 403

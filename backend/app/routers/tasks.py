@@ -264,6 +264,8 @@ def create_task(
 ):
     """Create a task in a team (leaders only)."""
     require_leader(team_id, user_id)
+    """Create a task in a team (any team member)."""
+    require_membership(team_id, user_id)
     _validate_assignee_in_team(team_id, body.assignee_id)
 
     created = db_post(
