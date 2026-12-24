@@ -28,6 +28,7 @@ import {
   TaskRow,
 } from '@/components/ui';
 import { TeamChatTab } from '@/components/TeamChatTab';
+import { TeamCodeTab } from '@/components/TeamCodeTab';
 import { useAuth } from '@/context/AuthContext';
 import {
   ActivityItem,
@@ -42,7 +43,7 @@ import {
 } from '@/lib/api';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-type DetailTab = 'members' | 'tasks' | 'chat' | 'progress' | 'activity';
+type DetailTab = 'members' | 'tasks' | 'chat' | 'code' | 'progress' | 'activity';
 
 export default function TeamDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -395,6 +396,11 @@ export default function TeamDetailScreen() {
           onPress={() => setActiveTab('chat')}
         />
         <Chip
+          label="Code"
+          selected={activeTab === 'code'}
+          onPress={() => setActiveTab('code')}
+        />
+        <Chip
           label="Progress"
           selected={activeTab === 'progress'}
           onPress={() => setActiveTab('progress')}
@@ -582,6 +588,15 @@ export default function TeamDetailScreen() {
           teamId={team.id}
           members={team.members}
           onMessagesRead={() => setUnreadCount(0)}
+        />
+      ) : activeTab === 'code' ? (
+        <TeamCodeTab
+          teamId={team.id}
+          githubRepo={team.github_repo}
+          isLeader={isLeader}
+          onRepoChanged={(repo) =>
+            setTeam((prev) => (prev ? { ...prev, github_repo: repo } : prev))
+          }
         />
       ) : activeTab === 'progress' ? (
         <View style={styles.section}>

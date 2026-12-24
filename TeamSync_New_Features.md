@@ -144,11 +144,11 @@ AI_MODEL=           # a current free-tier model
 
 **Tasks**
 - [ ] **12.1** **(You)** Create a fine-grained GitHub token limited to public, read-only access.
-- [ ] **12.2** Build link and unlink. Accept only a valid `owner/name` that GitHub reports as public.
-- [ ] **12.3** Build the read endpoints, calling only `api.github.com`.
-- [ ] **12.4** Cache responses for 5 minutes and handle rate limits and missing repos.
-- [ ] **12.5** Add a Code tab with README, Files, Commits, Pull requests and Issues.
-- [ ] **12.6** Show text files read-only. For large or binary files, offer "Open on GitHub".
+- [x] **12.2** Build link and unlink. Accept only a valid `owner/name` that GitHub reports as public.
+- [x] **12.3** Build the read endpoints, calling only `api.github.com`.
+- [x] **12.4** Cache responses for 5 minutes and handle rate limits and missing repos.
+- [x] **12.5** Add a Code tab with README, Files, Commits, Pull requests and Issues.
+- [x] **12.6** Show text files read-only. For large or binary files, offer "Open on GitHub".
 
 **Done when**
 - [ ] A linked repo shows its latest commit.

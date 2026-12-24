@@ -259,6 +259,7 @@ def join_team(
         "name": team["name"],
         "description": team["description"],
         "invite_code": team["invite_code"],
+        "github_repo": team.get("github_repo"),
         "created_at": team["created_at"],
         "role": "member",
         "member_count": len(members),
@@ -276,7 +277,7 @@ def get_team_detail(
         "teams",
         params={
             "id": f"eq.{team_id}",
-            "select": "id,name,description,invite_code,created_by,created_at",
+            "select": "id,name,description,invite_code,github_repo,created_by,created_at",
         },
     )
     if not teams:
@@ -312,6 +313,7 @@ def get_team_detail(
         "name": team["name"],
         "description": team["description"],
         "invite_code": team["invite_code"],
+        "github_repo": team.get("github_repo"),
         "created_at": team["created_at"],
         "my_role": membership["role"],
         "members": members,

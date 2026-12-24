@@ -11,6 +11,7 @@ class Settings:
     def __init__(self) -> None:
         self.supabase_url: str = os.getenv("SUPABASE_URL", "").rstrip("/")
         self.supabase_secret_key: str = os.getenv("SUPABASE_SECRET_KEY", "")
+        self.github_token: str = os.getenv("GITHUB_TOKEN", "").strip()
 
     def validate(self) -> None:
         if not self.supabase_url:

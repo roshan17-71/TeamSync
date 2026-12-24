@@ -104,6 +104,7 @@ export interface TeamDetail {
   name: string;
   description: string;
   invite_code: string;
+  github_repo?: string | null;
   created_at: string;
   my_role: TeamRole;
   members: TeamMember[];
@@ -230,6 +231,55 @@ export interface UnreadInfo {
   last_read_at: string | null;
 }
 
+export type GitHubSection = 'overview' | 'files' | 'commits' | 'pulls' | 'issues';
+
+export interface GitHubOverview {
+  repo: string;
+  description: string;
+  stars: number;
+  forks: number;
+  default_branch: string;
+  html_url: string;
+  readme: string;
+}
+
+export interface GitHubDirEntry {
+  name: string;
+  path: string;
+  type: 'dir' | 'file';
+  size: number;
+  html_url: string;
+}
+
+export type GitHubFilesResponse =
+  | { kind: 'dir'; path: string; items: GitHubDirEntry[] }
+  | {
+      kind: 'file';
+      name: string;
+      path: string;
+      size: number;
+      html_url: string;
+      is_binary_or_large: boolean;
+      content: string | null;
+    };
+
+export interface GitHubCommit {
+  sha: string;
+  message: string;
+  author: string;
+  date: string;
+  html_url: string;
+}
+
+export interface GitHubIssueOrPR {
+  number: number;
+  title: string;
+  author: string;
+  state: string;
+  created_at: string;
+  html_url: string;
+}
+
 export const api = {
   getMe: () => request<Profile>('/me'),
   updateMe: (name: string) =>
@@ -337,4 +387,26 @@ export const api = {
     }),
   getUnreadCount: (teamId: string) =>
     request<UnreadInfo>(`/teams/${teamId}/unread`),
+
+  linkGitHubRepo: (teamId: string, repo: string) =>
+    request<{ github_repo: string }>(`/teams/${teamId}/github`, {
+      method: 'PUT',
+      body: JSON.stringify({ repo }),
+    }),
+  unlinkGitHubRepo: (teamId: string) =>
+    request<void>(`/teams/${teamId}/github`, {
+      method: 'DELETE',
+    }),
+  getGitHubOverview: (teamId: string) =>
+    request<GitHubOverview>(`/teams/${teamId}/github/overview`),
+  getGitHubFiles: (teamId: string, path = '') =>
+    request<GitHubFilesResponse>(
+      `/teams/${teamId}/github/files${buildQuery({ path })}`,
+    ),
+  getGitHubCommits: (teamId: string) =>
+    request<{ items: GitHubCommit[] }>(`/teams/${teamId}/github/commits`),
+  getGitHubPulls: (teamId: string) =>
+    request<{ items: GitHubIssueOrPR[] }>(`/teams/${teamId}/github/pulls`),
+  getGitHubIssues: (teamId: string) =>
+    request<{ items: GitHubIssueOrPR[] }>(`/teams/${teamId}/github/issues`),
 };
